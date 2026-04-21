@@ -1,0 +1,14 @@
+# Optional reference values for kagent Helm (Terraform sets these values directly).
+providers:
+  default: openAI
+  openAI:
+    provider: OpenAI
+    model: xai.grok-3
+    apiKeySecretRef: kagent-oci-genai
+    apiKeySecretKey: OPENAI_API_KEY
+    config:
+      baseUrl: "https://inference.generativeai.<region>.oci.oraclecloud.com/20231130/actions/v1"
+
+ui:
+  service:
+    type: LoadBalancer

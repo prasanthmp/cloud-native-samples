@@ -1,0 +1,32 @@
+# -----------------------------------------------------------------------------
+# OKE + kagent + OCI Vault - terraform.tfvars example
+# -----------------------------------------------------------------------------
+# Replace placeholders with your values.
+
+# OCI auth
+tenancy_ocid     = "<TENANCY_OCID>"
+user_ocid        = "<USER_OCID>"
+fingerprint      = "<API_KEY_FINGERPRINT>"
+private_key_path = "<ABSOLUTE_PATH_TO_OCI_API_PRIVATE_KEY_PEM>"
+region           = "us-ashburn-1"
+# Home region for IAM policy operations (often different from deployment region)
+home_region      = "us-ashburn-1"
+
+# Infrastructure
+compartment_id      = "<COMPARTMENT_OCID>"
+node_image_ocid     = "<NODE_IMAGE_OCID>"
+ssh_public_key_path = "<ABSOLUTE_PATH_TO_SSH_PUBLIC_KEY>"
+
+# OCI Vault secret that stores the Generative AI API key (sk-...)
+kagent_api_key_secret_ocid = "<VAULT_SECRET_OCID_FOR_GENAI_API_KEY>"
+kagent_genai_base_url      = "https://inference.generativeai.<OCI_REGION>.oci.oraclecloud.com/20231130/actions/v1"
+
+# Optional
+# cluster_name          = "oke-kagent"
+# kubernetes_version    = "v1.35.0"
+# node_pool_size        = 1
+# kagent_namespace      = "kagent"
+# kagent_release_name   = "kagent"
+# kagent_chart_version  = "0.8.6"
+# kagent_model          = "xai.grok-3"
+# kagent_api_key_secret_name = "kagent-oci-genai"
