@@ -1,0 +1,8 @@
+.vscode/**
+test/**
+sync-scripts.js
+*.vsix
+vscode-extension-copy-before-multios/**
+**/__pycache__/**
+**/*.pyc
+.DS_Store

@@ -1,0 +1,43 @@
+APEX USER MANAGEMENT APP — QUICKSTART
+
+Extract apex-user-management-app.zip before starting.
+
+1. CREATE A NEW ADB
+   In OCI Console, create an Autonomous Database. Under Network access, select
+   Secure access from allowed IPs and VCNs only. Add your public IP addresses
+   and the VCN used by the OCI function. Ensure that VCN has the routing needed
+   to reach ADB. Set and retain the database ADMIN password.
+
+2. LAUNCH APEX
+   On the new ADB, launch APEX and sign in to Administration Services using
+   the database ADMIN credentials.
+
+3. CREATE THE WORKSPACE AND APEX LOGIN
+   Create workspace APP_WORKSPACE with a new database schema, or let APEX
+   generate the schema. Create APEX account WK_USER and set its password.
+   WK_USER is the APEX login; the database schema can have a different name.
+   Ensure WK_USER exists before running the next step.
+
+4. RUN THE DATABASE SETUP
+   Go to ADB > Database Actions > SQL and sign in as database ADMIN.
+   Open ADB_ADMIN_setup.sql and execute it. Stop if any errors occur.
+   Note the Discovered parsing schema printed in the results.
+   The script creates ADMIN.AUTH_USERS if missing and configures permissions
+   and WK_USER's initial app approval automatically.
+
+5. IMPORT THE APEX APP
+   Sign in to workspace APP_WORKSPACE as WK_USER. This account needs App Builder
+   access to perform the import; use a workspace administrator for this step
+   if WK_USER was created as an end-user-only account.
+   Open App Builder > Import and select APEX_User_Manager.sql.
+   Select the parsing schema printed in step 4 and an available application ID.
+   Keep application alias API-USER-MANAGER. Select Install Supporting Objects
+   when prompted and confirm compilation/password checks pass.
+
+6. RUN THE APP
+   Run the imported application and log in as WK_USER using its APEX password.
+   No manual approval INSERT is needed. Test with a disposable API user.
+
+See README.txt for detailed configuration and production settings.
+ADB network access reference:
+https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/security-acl-vcn-private-endpoint.html

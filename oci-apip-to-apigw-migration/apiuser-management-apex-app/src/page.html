@@ -1,0 +1,36 @@
+<div id="user-admin" class="ua">
+  <header class="ua-header">
+    <div><p class="ua-eyebrow">API ACCESS</p><h1>User management</h1>
+    <p>Manage API accounts in your Autonomous Database.</p></div>
+    <button type="button" id="ua-refresh" class="ua-button">Refresh</button>
+  </header>
+  <div id="ua-message" role="status" aria-live="polite" hidden></div>
+  <p class="ua-note">Passwords are stored as one-way hashes and cannot be viewed. Set a new password when needed.</p>
+  <div class="ua-layout">
+    <section class="ua-card" aria-labelledby="ua-users-title">
+      <div class="ua-card-heading"><h2 id="ua-users-title">Users <span id="ua-count"></span></h2>
+        <label>Search <input id="ua-search" type="search" placeholder="Filter by username" autocomplete="off"></label>
+      </div>
+      <label class="ua-check"><input id="ua-show-notes" type="checkbox"> Show notes</label>
+      <div class="ua-scroll"><table><thead><tr><th scope="col">Username</th><th scope="col">Status</th><th scope="col">Password</th><th id="ua-notes-heading" scope="col" hidden>Notes</th><th scope="col">Created date</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="ua-users"><tr><td colspan="5">Loading users…</td></tr></tbody></table></div>
+    </section>
+    <section class="ua-card" aria-labelledby="ua-editor-title">
+      <h2 id="ua-editor-title">Add user</h2>
+      <p id="ua-editor-hint">Usernames and passwords are case sensitive. Whitespace is preserved.</p>
+      <label for="ua-username">Username</label>
+      <input id="ua-username" type="text" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <div id="ua-password-fields">
+      <label for="ua-password">New password</label>
+      <input id="ua-password" type="password" autocomplete="new-password" maxlength="4096">
+      <label for="ua-confirm">Confirm password</label>
+      <input id="ua-confirm" type="password" autocomplete="new-password" maxlength="4096">
+      <label class="ua-check"><input id="ua-show-password" type="checkbox"> Show new password</label>
+      </div>
+      <div id="ua-notes-field"><label for="ua-notes">Notes</label><textarea id="ua-notes" rows="4" maxlength="2000" placeholder="Optional account notes. Do not enter passwords or secrets."></textarea></div>
+      <div id="ua-status-field"><label for="ua-enabled">Status</label><select id="ua-enabled"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+      <div class="ua-editor-actions"><button type="button" id="ua-save" class="ua-button ua-primary">Add user</button>
+        <button type="button" id="ua-cancel" class="ua-button" hidden>Cancel</button></div>
+    </section>
+  </div>
+</div>

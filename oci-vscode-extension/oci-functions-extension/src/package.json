@@ -1,0 +1,510 @@
+{
+  "name": "oci-function-tools",
+  "displayName": "OCI Functions Toolkit",
+  "description": "Build, deploy, run, and troubleshoot serverless functions on Oracle Cloud Infrastructure (OCI) directly from VS Code.",
+  "version": "0.10.4",
+  "publisher": "PrasanthPrasad",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "ociFunctions.create",
+        "title": "Create Python Function",
+        "icon": "$(new-file)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.generateZip",
+        "title": "Build Deployment ZIP",
+        "icon": "$(package)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.deploy",
+        "title": "Deploy",
+        "icon": "$(cloud-upload)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.test",
+        "title": "Invoke Function",
+        "icon": "$(play)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.deployAnother",
+        "title": "Deploy to Another Target\u2026",
+        "icon": "$(cloud-upload)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.deployAndTest",
+        "title": "Deploy and Invoke",
+        "icon": "$(run-all)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.advanced",
+        "title": "New Function Defaults\u2026",
+        "icon": "$(gear)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.editRequest",
+        "title": "Edit Request Payload",
+        "icon": "$(edit)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.changeTestTarget",
+        "title": "Select Invocation Target\u2026",
+        "icon": "$(target)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.refresh",
+        "title": "Refresh Functions",
+        "icon": "$(refresh)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.generateDeployCommand",
+        "title": "Generate Deployment Command",
+        "icon": "$(terminal)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.generateTestCommand",
+        "title": "Generate Test Command",
+        "icon": "$(terminal)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.checkConnection",
+        "title": "Check OCI Connection",
+        "icon": "$(plug)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.toggleConnection",
+        "title": "Connect / Disconnect OCI",
+        "icon": "$(plug)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.configureZipRetention",
+        "title": "Configure ZIP Cleanup\u2026",
+        "enablement": "ociFunctions.connected",
+        "icon": "$(history)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.viewLogs",
+        "title": "View Function Logs",
+        "icon": "$(output)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.copyFunctionOcid",
+        "title": "Copy Function OCID",
+        "icon": "$(copy)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.copyApplicationOcid",
+        "title": "Copy Application OCID",
+        "icon": "$(copy)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.configureCLI",
+        "title": "Setup OCI CLI\u2026",
+        "icon": "$(settings-gear)",
+        "enablement": "ociFunctions.connectionFailed",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.viewConnectionError",
+        "title": "View OCI Connection Logs",
+        "enablement": "ociFunctions.connectionErrorAvailable",
+        "icon": "$(output)",
+        "category": "OCI Functions Toolkit"
+      },
+      {
+        "command": "ociFunctions.configureRegion",
+        "title": "Configure OCI Region\u2026",
+        "enablement": "ociFunctions.connectionFailed",
+        "icon": "$(globe)",
+        "category": "OCI Functions Toolkit"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "ociFunctions.explorerMenu",
+          "when": "isWorkspaceTrusted && (explorerResourceIsFolder || resourceFilename == main.py)",
+          "group": "ociFunctions"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "ociFunctions.refresh",
+          "when": "view == ociFunctions.panel",
+          "group": "navigation"
+        },
+        {
+          "command": "ociFunctions.toggleConnection",
+          "when": "view == ociFunctions.panel",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "ociFunctions.deploy",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.test",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.deployAnother",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.deployAndTest",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.advanced",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.changeTestTarget",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.generateDeployCommand",
+          "when": "!ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.generateTestCommand",
+          "when": "!ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.configureZipRetention",
+          "when": "false"
+        },
+        {
+          "command": "ociFunctions.viewLogs",
+          "when": "ociFunctions.connected"
+        },
+        {
+          "command": "ociFunctions.copyFunctionOcid",
+          "when": "false"
+        },
+        {
+          "command": "ociFunctions.copyApplicationOcid",
+          "when": "false"
+        },
+        {
+          "command": "ociFunctions.configureCLI",
+          "when": "ociFunctions.connectionFailed"
+        },
+        {
+          "command": "ociFunctions.viewConnectionError",
+          "when": "ociFunctions.connectionErrorAvailable"
+        },
+        {
+          "command": "ociFunctions.configureRegion",
+          "when": "ociFunctions.connectionFailed"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "ociFunctions.copyFunctionOcid",
+          "when": "view == ociFunctions.panel && viewItem == ociFunctions.functionOcid",
+          "group": "inline"
+        },
+        {
+          "command": "ociFunctions.copyApplicationOcid",
+          "when": "view == ociFunctions.panel && viewItem == ociFunctions.applicationOcid",
+          "group": "inline"
+        }
+      ],
+      "ociFunctions.explorerMenu": [
+        {
+          "command": "ociFunctions.create",
+          "when": "isWorkspaceTrusted && explorerResourceIsFolder && resource not in ociFunctions.functionFolders",
+          "group": "1_create@1"
+        },
+        {
+          "command": "ociFunctions.generateZip",
+          "when": "isWorkspaceTrusted && ((!explorerResourceIsFolder && resourceFilename == main.py) || (explorerResourceIsFolder && resource in ociFunctions.functionFolders))",
+          "group": "2_function@1"
+        },
+        {
+          "command": "ociFunctions.deploy",
+          "when": "ociFunctions.connected && isWorkspaceTrusted && ((!explorerResourceIsFolder && resourceFilename == main.py) || (explorerResourceIsFolder && resource in ociFunctions.functionFolders))",
+          "group": "2_function@2"
+        },
+        {
+          "command": "ociFunctions.test",
+          "when": "ociFunctions.connected && isWorkspaceTrusted && ((!explorerResourceIsFolder && resourceFilename == main.py) || (explorerResourceIsFolder && resource in ociFunctions.functionFolders))",
+          "group": "2_function@3"
+        },
+        {
+          "command": "ociFunctions.deployAndTest",
+          "when": "ociFunctions.connected && isWorkspaceTrusted && ((!explorerResourceIsFolder && resourceFilename == main.py) || (explorerResourceIsFolder && resource in ociFunctions.functionFolders))",
+          "group": "2_function@4"
+        },
+        {
+          "command": "ociFunctions.generateDeployCommand",
+          "when": "!ociFunctions.connected && isWorkspaceTrusted && ((!explorerResourceIsFolder && resourceFilename == main.py) || (explorerResourceIsFolder && resource in ociFunctions.functionFolders))",
+          "group": "3_cloudShell@1"
+        },
+        {
+          "command": "ociFunctions.generateTestCommand",
+          "when": "!ociFunctions.connected && isWorkspaceTrusted && ((!explorerResourceIsFolder && resourceFilename == main.py) || (explorerResourceIsFolder && resource in ociFunctions.functionFolders))",
+          "group": "3_cloudShell@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "OCI Functions Toolkit",
+      "properties": {
+        "ociFunctions.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Python 3.10+ executable path. Empty auto-detects python3/python on macOS/Linux or py -3/python/python3 on Windows. Set py or the full path to py.exe to use the Windows launcher; do not include arguments."
+        },
+        "ociFunctions.pythonVersion": {
+          "type": "string",
+          "default": "3.12",
+          "description": "Target OCI CPython version for dependency wheels."
+        },
+        "ociFunctions.pipPlatform": {
+          "type": "string",
+          "default": "manylinux2014_x86_64",
+          "description": "Default Linux wheel platform. Application creation remembers the selected architecture per function folder; compatible custom platforms remain supported."
+        },
+        "ociFunctions.cliPath": {
+          "type": "string",
+          "default": "oci",
+          "description": "OCI CLI executable path, without command-line arguments.",
+          "scope": "machine"
+        },
+        "ociFunctions.profile": {
+          "type": "string",
+          "default": "",
+          "description": "OCI CLI profile. Empty uses OCI CLI configuration and environment defaults.",
+          "scope": "resource"
+        },
+        "ociFunctions.region": {
+          "type": "string",
+          "default": "",
+          "description": "OCI region. Empty uses OCI CLI configuration and environment defaults.",
+          "scope": "resource"
+        },
+        "ociFunctions.compartmentId": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Optional compartment OCID for listing Functions applications. Empty displays a compartment picker."
+        },
+        "ociFunctions.bucketCompartmentId": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Optional compartment for deployment buckets. Defaults to the function application compartment."
+        },
+        "ociFunctions.apiTimeoutSeconds": {
+          "type": "integer",
+          "default": 300,
+          "minimum": 1,
+          "maximum": 86400,
+          "scope": "resource",
+          "description": "Maximum total duration of each OCI CLI command, including retries and pagination. Terminates the local command on timeout; cloud operations may still complete. Connection health checks use their own shorter timeout."
+        },
+        "ociFunctions.readinessTimeoutSeconds": {
+          "type": "integer",
+          "default": 300,
+          "minimum": 1,
+          "description": "Maximum wait for a new application to become ACTIVE, or for deployment work requests and function readiness before invocation."
+        },
+        "ociFunctions.logCompartmentId": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Compartment containing function logs. Empty searches the function compartment."
+        },
+        "ociFunctions.logLookbackHours": {
+          "type": "integer",
+          "default": 24,
+          "minimum": 1,
+          "maximum": 24,
+          "scope": "resource",
+          "description": "Hours of recent function logs to search (latest 100 entries)."
+        },
+        "ociFunctions.commandIconStyle": {
+          "type": "string",
+          "enum": [
+            "colored",
+            "theme"
+          ],
+          "enumDescriptions": [
+            "Use bundled colored SVG icons with light, dark, and high contrast variants.",
+            "Use native theme icons and ociFunctions.command* color customizations."
+          ],
+          "default": "colored",
+          "description": "Main Functions panel command icons. Colored SVG icons avoid dependence on native icon tinting."
+        }
+      }
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "ociFunctions.panel",
+          "name": "OCI Functions Toolkit",
+          "when": "isWorkspaceTrusted"
+        }
+      ]
+    },
+    "colors": [
+      {
+        "id": "ociFunctions.statusReady",
+        "description": "Ready function status indicator.",
+        "defaults": {
+          "dark": "#3FB950",
+          "light": "#1A7F37",
+          "highContrast": "#73F28A"
+        }
+      },
+      {
+        "id": "ociFunctions.statusNotReady",
+        "description": "Not ready, not deployed, or pending function status indicator.",
+        "defaults": {
+          "dark": "#E3B341",
+          "light": "#9A6700",
+          "highContrast": "#FFFF00"
+        }
+      },
+      {
+        "id": "ociFunctions.statusFailed",
+        "description": "Failed function status indicator.",
+        "defaults": {
+          "dark": "#F85149",
+          "light": "#CF222E",
+          "highContrast": "#FF8080"
+        }
+      },
+      {
+        "id": "ociFunctions.statusWorking",
+        "description": "Icon color for commands currently running.",
+        "defaults": {
+          "dark": "#58A6FF",
+          "light": "#0969DA",
+          "highContrast": "#75BEFF"
+        }
+      },
+      {
+        "id": "ociFunctions.commandCreate",
+        "description": "Icon color for Create Python Function commands.",
+        "defaults": {
+          "dark": "#79A9D1",
+          "light": "#0969DA",
+          "highContrast": "#75BEFF"
+        }
+      },
+      {
+        "id": "ociFunctions.commandDeploy",
+        "description": "Icon color for deployment commands.",
+        "defaults": {
+          "dark": "#79A9D1",
+          "light": "#0969DA",
+          "highContrast": "#75BEFF"
+        }
+      },
+      {
+        "id": "ociFunctions.commandTest",
+        "description": "Icon color for test commands.",
+        "defaults": {
+          "dark": "#83B57A",
+          "light": "#1A7F37",
+          "highContrast": "#73F28A"
+        }
+      },
+      {
+        "id": "ociFunctions.commandDeployAndTest",
+        "description": "Icon color for Deploy and Invoke commands.",
+        "defaults": {
+          "dark": "#B39AD8",
+          "light": "#8250DF",
+          "highContrast": "#D2A8FF"
+        }
+      },
+      {
+        "id": "ociFunctions.commandBuild",
+        "description": "Icon color for Build Deployment ZIP commands.",
+        "defaults": {
+          "dark": "#C5A66A",
+          "light": "#9A6700",
+          "highContrast": "#FFFF00"
+        }
+      },
+      {
+        "id": "ociFunctions.commandLogs",
+        "description": "Icon color for View Function Logs commands.",
+        "defaults": {
+          "dark": "#73B3AD",
+          "light": "#007C83",
+          "highContrast": "#56DDE5"
+        }
+      }
+    ],
+    "submenus": [
+      {
+        "id": "ociFunctions.explorerMenu",
+        "label": "OCI Functions Toolkit"
+      }
+    ]
+  },
+  "scripts": {
+    "sync-scripts": "node sync-scripts.js",
+    "test": "node --test test/extension.test.js test/oci.test.js test/payload.test.js test/platform.test.js test/workflow.test.js test/local-mode.test.js test/retention.test.js test/results.test.js test/status.test.js test/time.test.js test/configure-cli.test.js test/icons.test.js test/connection-errors.test.js test/explorer-context.test.js test/template-logging.test.js test/applications.test.js",
+    "vscode:prepublish": "npm run sync-scripts"
+  },
+  "icon": "OCICodeonlyFunctions.png",
+  "keywords": [
+    "OCI",
+    "Oracle Cloud",
+    "Functions",
+    "Python",
+    "serverless"
+  ],
+  "galleryBanner": {
+    "color": "#B73020",
+    "theme": "dark"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
+}
