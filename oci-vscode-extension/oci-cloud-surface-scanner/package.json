@@ -1,0 +1,354 @@
+{
+  "name": "oci-public-exposure",
+  "displayName": "Cloud Surface Scanner",
+  "description": "Scan OCI for public exposure, review ingress, and remove or restore internet-wide IPv4 and IPv6 rules from VS Code.",
+  "version": "0.1.39",
+  "publisher": "PrasanthPrasad",
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./vscode/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "files": [
+    "vscode/*.js",
+    "vscode/ingress-review.html",
+    "public_exposure.py",
+    "exposure_html.py",
+    "exposure_checks.py",
+    "report_page.py",
+    "report.css",
+    "ingress_remediation.py",
+    "ingress_bulk.py",
+    "requirements.txt",
+    "README.md",
+    "icon.png",
+    "media/icons/**/*.svg"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "ociExposure.scan",
+        "title": "Scan OCI Services",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/scan.svg",
+          "dark": "media/icons/dark/scan.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.connected && ociExposure.runtimeStatus == ready"
+      },
+      {
+        "command": "ociExposure.restrictIngress",
+        "title": "Scan Ingress Rules",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/restrictIngress.svg",
+          "dark": "media/icons/dark/restrictIngress.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.connected && ociExposure.runtimeStatus == ready"
+      },
+      {
+        "command": "ociExposure.removeSavedIngress",
+        "title": "Remove Saved Ingress Rules",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/removeSavedIngress.svg",
+          "dark": "media/icons/dark/removeSavedIngress.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.removeAllPublicIngress",
+        "title": "Remove Internet-Wide Ingress…",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/removeSavedIngress.svg",
+          "dark": "media/icons/dark/removeSavedIngress.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.connected && ociExposure.runtimeStatus == ready && ociExposure.bulkIngress == remove"
+      },
+      {
+        "command": "ociExposure.enablePublicAccess",
+        "title": "Restore Removed Ingress…",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/enablePublicAccess.svg",
+          "dark": "media/icons/dark/enablePublicAccess.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.connected && ociExposure.runtimeStatus == ready && ociExposure.bulkIngress == restore"
+      },
+      {
+        "command": "ociExposure.reviewPartialIngress",
+        "title": "Review Partial Ingress Removal…",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/reviewPartialIngress.svg",
+          "dark": "media/icons/dark/reviewPartialIngress.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.connected && ociExposure.runtimeStatus == ready && ociExposure.bulkIngress == partial"
+      },
+      {
+        "command": "ociExposure.ingressPolicyFiles",
+        "title": "Open Ingress Policy Files",
+        "category": "Cloud Surface Scanner",
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.openRemediation",
+        "title": "Show Remediation",
+        "category": "Cloud Surface Scanner",
+        "enablement": "!ociExposure.busy && ociExposure.openRemediationAvailable"
+      },
+      {
+        "command": "ociExposure.exportRemediation",
+        "title": "Save Remediation Report as HTML",
+        "category": "Cloud Surface Scanner",
+        "enablement": "!ociExposure.busy && ociExposure.openRemediationAvailable"
+      },
+      {
+        "command": "ociExposure.configureCLI",
+        "title": "Setup OCI CLI",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/configureCLI.svg",
+          "dark": "media/icons/dark/configureCLI.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.connect",
+        "title": "Connect to OCI",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/connect.svg",
+          "dark": "media/icons/dark/connect.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.checkConnection",
+        "title": "Check OCI Connection",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/checkConnection.svg",
+          "dark": "media/icons/dark/checkConnection.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.disconnect",
+        "title": "Disconnect from OCI",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/disconnect.svg",
+          "dark": "media/icons/dark/disconnect.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.setupPython",
+        "title": "Install Scanner Runtime",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/setupPython.svg",
+          "dark": "media/icons/dark/setupPython.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.openReport",
+        "title": "Show OCI Services",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/openReport.svg",
+          "dark": "media/icons/dark/openReport.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.openReportAvailable"
+      },
+      {
+        "command": "ociExposure.exportReport",
+        "title": "Save OCI Services Report as HTML",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/exportReport.svg",
+          "dark": "media/icons/dark/exportReport.svg"
+        },
+        "enablement": "!ociExposure.busy && ociExposure.openReportAvailable"
+      },
+      {
+        "command": "ociExposure.settings",
+        "title": "Settings",
+        "category": "Cloud Surface Scanner",
+        "icon": {
+          "light": "media/icons/light/settings.svg",
+          "dark": "media/icons/dark/settings.svg"
+        },
+        "enablement": "!ociExposure.busy"
+      },
+      {
+        "command": "ociExposure.openIngressReport",
+        "category": "Cloud Surface Scanner",
+        "title": "Show Ingress Rules",
+        "enablement": "!ociExposure.busy && ociExposure.openIngressReportAvailable"
+      },
+      {
+        "command": "ociExposure.operationRunning",
+        "title": "Scanner Operation in Progress",
+        "category": "Cloud Surface Scanner",
+        "icon": "$(loading~spin)",
+        "enablement": "false"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "ociExposure.explorer",
+          "name": "Cloud Surface Scanner",
+          "when": "isWorkspaceTrusted"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "ociExposure.operationRunning",
+          "when": "view == ociExposure.explorer && ociExposure.busy",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "ociExposure.operationRunning",
+          "when": "false"
+        },
+        {
+          "command": "ociExposure.ingressPolicyFiles",
+          "when": "false"
+        },
+        {
+          "command": "ociExposure.removeSavedIngress",
+          "when": "false"
+        },
+        {
+          "command": "ociExposure.scan",
+          "when": "ociExposure.connected && ociExposure.runtimeStatus == ready"
+        },
+        {
+          "command": "ociExposure.restrictIngress",
+          "when": "ociExposure.connected && ociExposure.runtimeStatus == ready"
+        },
+        {
+          "command": "ociExposure.removeAllPublicIngress",
+          "when": "ociExposure.connected && ociExposure.runtimeStatus == ready && ociExposure.bulkIngress == remove"
+        },
+        {
+          "command": "ociExposure.enablePublicAccess",
+          "when": "ociExposure.connected && ociExposure.runtimeStatus == ready && ociExposure.bulkIngress == restore"
+        },
+        {
+          "command": "ociExposure.reviewPartialIngress",
+          "when": "ociExposure.connected && ociExposure.runtimeStatus == ready && ociExposure.bulkIngress == partial"
+        },
+        {
+          "command": "ociExposure.openReport",
+          "when": "ociExposure.openReportAvailable"
+        },
+        {
+          "command": "ociExposure.openIngressReport",
+          "when": "ociExposure.openIngressReportAvailable"
+        },
+        {
+          "command": "ociExposure.openRemediation",
+          "when": "ociExposure.openRemediationAvailable"
+        },
+        {
+          "command": "ociExposure.exportReport",
+          "when": "ociExposure.openReportAvailable"
+        },
+        {
+          "command": "ociExposure.exportRemediation",
+          "when": "ociExposure.openRemediationAvailable"
+        },
+        {
+          "command": "ociExposure.connect",
+          "when": "!ociExposure.connected"
+        },
+        {
+          "command": "ociExposure.disconnect",
+          "when": "ociExposure.connected"
+        },
+        {
+          "command": "ociExposure.setupPython",
+          "when": "ociExposure.connected && ociExposure.runtimeStatus == missing"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Cloud Surface Scanner",
+      "properties": {
+        "ociExposure.cliPath": {
+          "type": "string",
+          "default": "oci",
+          "scope": "machine",
+          "description": "OCI CLI executable on the extension host."
+        },
+        "ociExposure.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Preferred Python 3.10+ executable. The scanner can fall back to the managed runtime if the selected interpreter cannot run the scanner. Leave blank to use the managed runtime or discover Python."
+        },
+        "ociExposure.configFile": {
+          "type": "string",
+          "default": "",
+          "description": "OCI configuration file. Defaults to the OCI CLI configuration file."
+        },
+        "ociExposure.profile": {
+          "type": "string",
+          "default": "",
+          "description": "OCI profile. Defaults to the configured OCI CLI profile."
+        },
+        "ociExposure.region": {
+          "type": "string",
+          "default": "",
+          "description": "Initial OCI region for discovery. The scan visits every subscribed region."
+        },
+        "ociExposure.okeContexts": {
+          "type": "object",
+          "default": {},
+          "scope": "machine",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Map OKE cluster OCIDs to existing kubectl context names to inspect public Services and Ingresses."
+        },
+        "ociExposure.auth": {
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "api_key",
+            "security_token"
+          ],
+          "description": "OCI authentication method. Leave blank to use the CLI environment or infer it from the profile."
+        }
+      }
+    }
+  }
+}

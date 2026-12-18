@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-__NONCE__'; script-src 'nonce-__NONCE__'; base-uri 'none'; form-action 'none'">
+<title>Public ingress rules</title>
+<style nonce="__NONCE__">
+/*__REPORT_CSS__*/
+#remove { background: #9c3026; border-color: #9c3026; color: #fff; }
+#remove:hover:not(:disabled) { background: #77241e; }
+.switch { display: flex; gap: 3px; padding: 3px; border-radius: 9px; background: var(--bg); }
+.switch button { border-color: transparent; background: transparent; min-height: 32px; white-space: nowrap; color: var(--muted); }
+.switch button[aria-pressed=true] { background: var(--paper); border-color: var(--line); color: var(--accent); }
+.counter { background: var(--soft); color: var(--accent); border-radius: 20px; padding: 1px 7px; margin-left: 4px; }
+td:last-child { text-align: right; white-space: nowrap; }
+tr.queued { background: #f4faf7; }
+td strong { display: block; overflow-wrap: anywhere; }
+td small { display: block; color: var(--muted); }
+td details { margin-top: 3px; font-size: 12px; color: var(--muted); }
+td details div { margin: 4px 0; max-width: 350px; }
+.row-action { accent-color: var(--accent); width: 18px; height: 18px; margin: 4px 0 0; cursor: pointer; }
+.row-action:disabled { cursor: default; }
+.stale { color: var(--warn); }
+#status { margin: 10px 0 0; color: var(--warn); }
+#save-state { color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  .counter, .switch button[aria-pressed=true], .row-action { color: #9bdfc6; }
+  tr.queued { background: #203832; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap hero">
+  <div><h1>Public ingress rules</h1><p>Review internet-wide IPv4 access on OCI network security groups and security lists.</p></div>
+  <div class="actions" id="live-actions" hidden><button id="refresh">Refresh from OCI</button><button id="files">Policy files</button><button id="save-html">Save as HTML</button></div>
+</div></header>
+<main class="wrap">
+  <div class="overview">
+    <span id="inventory"></span><span id="scanned"></span>
+    <details><summary>Tenancy</summary><code id="tenancy"></code></details>
+  </div>
+  <div class="banner" id="offline" hidden>This page shows a saved discovery snapshot. Select rules and click <strong>Save List</strong> to download the JSON. In the VS Code ingress review, choose <strong>Policy files → Remove Rules From File…</strong> and open that file.</div>
+  <details class="banner" id="errors" hidden><summary id="error-count"></summary><pre id="error-details"></pre></details>
+  <section class="card" aria-label="Ingress rules and removal list">
+    <div class="toolbar">
+      <div class="switch" aria-label="View">
+        <button id="all" aria-pressed="true">All rules</button>
+        <button id="selection" aria-pressed="false">Removal list <span class="counter" id="count">0</span></button>
+      </div>
+      <div class="actions"><span id="save-state" role="status"></span><button id="save-list">Save List</button><button id="remove">Remove Rules</button></div>
+    </div>
+    <div class="filters" id="filters">
+      <input id="search" type="search" placeholder="Search by name, port or OCID" aria-label="Search by control name, port or OCID">
+      <select id="region" aria-label="Region"><option value="">All regions</option></select>
+      <select id="kind" aria-label="Control type"><option value="">All control types</option><option value="NSG">Network security groups</option><option>Security list</option></select>
+    </div>
+    <div class="table" id="rule-table"><table>
+      <thead><tr><th scope="col">Network control</th><th scope="col">Region</th><th scope="col">Source</th><th scope="col">Protocol / destination</th><th scope="col">Select</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="empty" id="empty" hidden></p>
+    <p class="foot" id="shown" aria-live="polite"></p>
+  </section>
+  <p id="status" role="status"></p>
+</main>
+<script nonce="__NONCE__">
+const model = /*__MODEL__*/;
+const host = model.live ? acquireVsCodeApi() : null;
+const $ = id => document.getElementById(id);
+const available = new Map(model.rows.map(row => [row.key, row]));
+const storageKey = `ingress-removal:${model.discovery.tenancy}`;
+const queued = new Map(model.queued.map(row => [row.key, row]));
+let saved = new Set(model.savedKeys);
+let showList = false;
+let localBusy = false;
+let operation = model.operation;
+const isBusy = () => localBusy || operation;
+
+if (!host) {
+  try {
+    for (const key of JSON.parse(localStorage.getItem(storageKey) || '[]')) {
+      if (available.has(key)) queued.set(key, available.get(key));
+    }
+  } catch { /* The page can still save the list when browser storage is disabled. */ }
+}
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function protocol(rule) {
+  const name = ({ '6': 'TCP', '17': 'UDP', '1': 'ICMP', '58': 'ICMPv6', all: 'All protocols' })[rule.protocol] || `IP protocol ${rule.protocol}`;
+  const ports = (rule.tcp_options || rule.udp_options)?.destination_port_range;
+  if (ports) return `${name} ${ports.min === ports.max ? ports.min : `${ports.min}–${ports.max}`}`;
+  if (rule.icmp_options) return `${name} type ${rule.icmp_options.type}${rule.icmp_options.code == null ? '' : `, code ${rule.icmp_options.code}`}`;
+  return ['6', '17'].includes(rule.protocol) ? `${name} · any port` : name;
+}
+
+function render() {
+  const search = $('search').value.toLowerCase().trim();
+  const region = $('region').value;
+  const kind = $('kind').value;
+  const rows = showList ? [...queued.values()] : model.rows.filter(row =>
+    (!region || row.region === region) && (!kind || row.kind === kind) &&
+    [row.name, row.identifier, row.compartment, row.region, protocol(row.rule), row.rule.description, row.rule.id]
+      .some(value => String(value ?? '').toLowerCase().includes(search)));
+  $('rows').replaceChildren(...rows.map(renderRow));
+  $('all').setAttribute('aria-pressed', String(!showList));
+  $('selection').setAttribute('aria-pressed', String(showList));
+  $('count').textContent = queued.size;
+  const matches = saved.size === queued.size && [...queued.keys()].every(key => saved.has(key));
+  $('save-list').disabled = isBusy() || (host ? matches : !queued.size);
+  $('remove').disabled = isBusy() || !matches || !saved.size;
+  for (const type of ['refresh', 'files', 'save-html']) $(type).disabled = isBusy();
+  $('save-state').textContent = host
+    ? (!matches ? 'Unsaved selection' : saved.size ? `${saved.size} ${saved.size === 1 ? 'rule' : 'rules'} saved` : '')
+    : (saved.size && matches ? 'Download started' : '');
+  $('filters').hidden = showList;
+  $('empty').hidden = rows.length > 0;
+  $('rule-table').hidden = rows.length === 0;
+  $('empty').textContent = showList ? 'Add rules from All rules to build your removal list.'
+    : model.rows.length ? 'No rules match these filters.' : 'No internet-wide IPv4 rules were found in this discovery.';
+  $('shown').textContent = `${rows.length} ${rows.length === 1 ? 'rule' : 'rules'} ${showList ? 'in this removal list' : 'shown'}`;
+}
+
+function renderRow(row) {
+  const selected = queued.has(row.key);
+  const stale = !available.has(row.key) || row.incomplete;
+  const tr = element('tr', '', selected ? 'queued' : '');
+  const control = element('td');
+  const details = element('details');
+  details.append(element('summary', `${row.attachments.length} ${row.kind === 'NSG' ? 'VNIC attachments' : 'subnet attachments'}`));
+  for (const value of [row.identifier, row.compartment, ...row.attachments]) {
+    const line = element('div');
+    line.append(element('code', value));
+    details.append(line);
+  }
+  control.append(element('strong', row.name || row.identifier), element('small', row.kind), details);
+  if (stale) control.append(element('small', row.incomplete ? 'Attachment discovery incomplete' : 'Selection changed since discovery', 'stale'));
+  const source = element('td');
+  source.append(element('code', row.rule.source, 'source'));
+  const flow = element('td');
+  flow.append(element('strong', protocol(row.rule)), element('small', row.rule.description));
+  const ruleDetails = element('details');
+  ruleDetails.append(element('summary', 'Rule details'));
+  const fullRule = element('div');
+  fullRule.append(element('code', JSON.stringify(row.rule)));
+  ruleDetails.append(fullRule);
+  flow.append(ruleDetails);
+  const action = element('td');
+  const checkbox = element('input', '', 'row-action');
+  checkbox.type = 'checkbox';
+  checkbox.checked = selected;
+  checkbox.setAttribute('aria-label', `Select ${row.name || row.kind} · ${protocol(row.rule)}`);
+  checkbox.dataset.key = row.key;
+  checkbox.disabled = isBusy() || (stale && !selected);
+  checkbox.onchange = () => {
+    if (selected) queued.delete(row.key);
+    else queued.set(row.key, row);
+    if (host) host.postMessage({ type: 'change', key: row.key, selected: !selected });
+    else { try { localStorage.setItem(storageKey, JSON.stringify([...queued.keys()])); } catch { /* optional storage */ } }
+    render();
+    $('rows').querySelector(`[data-key="${row.key}"]`)?.focus();
+    if (showList) ($('rows').querySelector('input:not(:disabled)') ?? $('selection')).focus();
+  };
+  action.append(checkbox);
+  tr.append(control, element('td', row.region), source, flow, action);
+  return tr;
+}
+
+function saveList() {
+  if (host) { host.postMessage({ type: 'save-list' }); return; }
+  const controls = Object.create(null);
+  for (const row of queued.values()) {
+    const entry = controls[row.identifier] ??= { name: row.name, region: row.region, attachments: row.attachments, rules: [] };
+    if (JSON.stringify(entry.attachments) !== JSON.stringify(row.attachments)) {
+      $('status').textContent = 'Clear selections with different attachment snapshots before saving.';
+      return;
+    }
+    entry.rules.push(row.rule);
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ action: 'remove_public_ipv4', tenancy: model.discovery.tenancy, controls }, null, 2)], { type: 'application/json' }));
+  const link = element('a');
+  link.href = url;
+  link.download = 'ingress-removal-list.json';
+  link.click();
+  saved = new Set(queued.keys());
+  render();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('inventory').append(element('strong', `${model.rows.length} rules`), ` across ${model.discovery.regions.length} regions`);
+const started = new Date(model.discovery.started);
+$('scanned').textContent = Number.isNaN(started.valueOf()) ? '' : `Discovery ${started.toLocaleString()}`;
+$('tenancy').textContent = model.discovery.tenancy;
+$('offline').hidden = Boolean(host);
+$('live-actions').hidden = !host;
+$('remove').hidden = !host;
+$('save-list').classList.toggle('primary', !host);
+$('errors').hidden = model.discovery.errors.length === 0;
+$('error-count').textContent = `Discovery incomplete · ${model.discovery.errors.length} ${model.discovery.errors.length === 1 ? 'error' : 'errors'}`;
+$('error-details').textContent = JSON.stringify(model.discovery.errors, null, 2);
+for (const region of [...new Set(model.rows.map(row => row.region))].sort()) {
+  $('region').append(element('option', region));
+}
+for (const field of ['search', 'region', 'kind']) $(field).addEventListener('input', render);
+$('all').onclick = () => { showList = false; render(); };
+$('selection').onclick = () => { showList = true; render(); };
+$('save-list').onclick = saveList;
+for (const type of ['remove', 'refresh', 'files', 'save-html']) {
+  $(type).onclick = () => { if (!isBusy()) host?.postMessage({ type }); };
+}
+window.addEventListener('message', event => {
+  if (!host) return;
+  if (event.data.type === 'busy') {
+    localBusy = event.data.value;
+    render();
+  } else if (event.data.type === 'operation') {
+    operation = event.data.value;
+    render();
+  } else if (event.data.type === 'queue') {
+    queued.clear();
+    for (const row of event.data.rows) queued.set(row.key, row);
+    render();
+  } else if (event.data.type === 'saved') {
+    saved = new Set(event.data.keys);
+    render();
+  } else if (event.data.type === 'status') $('status').textContent = event.data.text;
+});
+render();
+</script>
+</body>
+</html>
